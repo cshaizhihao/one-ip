@@ -16,15 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { UnderlineHover } from "@/components/underline-hover";
 import { useAvailableTools } from "@/hooks/use-available-tools";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useSortAnimation } from "@/hooks/use-sort-animation";
 import { t } from "@/i18n";
 import { toolGroups } from "@/layout/routes";
 import { companyTypeColors } from "@/lib/ip-badge-colors";
 import { ipScoreColor } from "@/lib/ip-score";
 import { BrowserSummary } from "@/views/browser/summary";
 import { fetchIpOsint, lookupIp } from "@/views/ip/api";
-import { testConnectivity, type ProbeResult } from "@/views/link/api";
+import { testConnectivity } from "@/views/link/api";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -46,7 +44,6 @@ import { PlatformSummary } from "./platform-summary";
 import { SplitResults } from "./split-results";
 
 export function HomePage() {
-  const mobile = useIsMobile();
   const browserTools = useAvailableTools("browser");
   const navigationGroups = [
     { label: t("网络检测"), icon: Network, tools: toolGroups.network },
@@ -108,23 +105,7 @@ export function HomePage() {
     target,
     query: connectivity[index],
   }));
-  if (
-    connectivity.every(
-      (query) => !query.isFetching && (query.isSuccess || query.isError),
-    )
-  ) {
-    orderedTargets.sort((a, b) => {
-      const left =
-        (a.query.data as ProbeResult | undefined)?.median ?? Infinity;
-      const right =
-        (b.query.data as ProbeResult | undefined)?.median ?? Infinity;
-      return left - right;
-    });
-  }
 
-  const connectivityRef = useSortAnimation(
-    `${mobile}-${orderedTargets.map(({ target }) => target.name).join("|")}`,
-  );
   useEffect(() => {
     document.title = "OU PING · 欧记分流检测";
   }, []);
@@ -496,7 +477,7 @@ export function HomePage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div ref={connectivityRef}>
+            <div>
               <div className="ping-grid">
                 {orderedTargets.map(({ target }) => (
                   <ConnectivityTile target={target} key={target.name} />

@@ -12,7 +12,6 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
-import { useSortAnimation } from "@/hooks/use-sort-animation";
 import { t } from "@/i18n";
 import { trace } from "@/lib/network";
 import { withDetectionAnimation } from "@/views/browser/with-feedback";
@@ -97,13 +96,6 @@ export function AiNetworkCheck({
     result: query.data?.[index],
     exit: exits[index],
   }));
-  if (!busy && query.data)
-    orderedDomains.sort(
-      (a, b) => (a.result?.median ?? Infinity) - (b.result?.median ?? Infinity),
-    );
-  const sortRef = useSortAnimation(
-    orderedDomains.map(({ domain }) => domain).join("|"),
-  );
   return (
     <Card className="ai-network-check">
       <CardHeader>
@@ -139,7 +131,7 @@ export function AiNetworkCheck({
         </div>
       </CardHeader>
       <CardContent>
-        <div ref={sortRef}>
+        <div>
           <Table className="ai-connectivity-table">
             <TableHeader>
               <TableRow>

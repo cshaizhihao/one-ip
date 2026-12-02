@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n";
 import {
@@ -100,7 +100,8 @@ function OnboardingTourDialog({
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<SpotlightRect | null>(null);
   const { pathname } = useLocation();
-  const navigate = useNavigate();
+  const initialPathRef = useRef(pathname);
+  const userSteppedRef = useRef(false);
   const steps = getTourSteps();
   const current = steps[stepIndex] ?? steps[0];
   const selector = current.selector;
@@ -124,11 +125,15 @@ function OnboardingTourDialog({
     onOpenChange(false);
   }, [onOpenChange]);
 
-  useLayoutEffect(() => {
-    if (pathname !== "/" && stepIndex < 4) {
-      navigate("/");
-      return;
+  // If the user clicks any navigation link/tab while the non-blocking guide is open,
+  // let the navigation succeed freely and quietly dismiss the guide for this session.
+  useEffect(() => {
+    if (pathname !== initialPathRef.current) {
+      closeForSession();
     }
+  }, [pathname, closeForSession]);
+
+  useLayoutEffect(() => {
     const computeRect = () => {
       if (!selector) {
         setRect(null);
@@ -144,49 +149,65 @@ function OnboardingTourDialog({
         setRect(null);
         return;
       }
-      const pad = 8;
+      const pad = 6;
+      const left = Math.max(8, r.left - pad);
+      const right = Math.min(window.innerWidth - 8, r.right + pad);
+      const top = Math.max(8, r.top - pad);
+      const bottom = Math.min(window.innerHeight - 8, r.bottom + pad);
+      if (right <= left || bottom <= top) {
+        setRect(null);
+        return;
+      }
       setRect({
-        top: Math.max(6, r.top - pad),
-        left: Math.max(6, r.left - pad),
-        width: Math.min(window.innerWidth - 12, r.width + pad * 2),
-        height: Math.min(window.innerHeight - 12, r.height + pad * 2),
+        top,
+        left,
+        width: right - left,
+        height: bottom - top,
       });
     };
 
-    const target = selector
-      ? document.querySelector<HTMLElement>(selector)
-      : null;
-    if (target) {
-      const box = target.getBoundingClientRect();
-      const outOfView =
-        box.top < 70 || box.bottom > window.innerHeight - 120;
-      if (outOfView) {
-        target.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "instant"
-            : "smooth",
-          block: "center",
-        });
+    if (userSteppedRef.current && selector) {
+      const target = document.querySelector<HTMLElement>(selector);
+      if (target) {
+        const box = target.getBoundingClientRect();
+        const navOffset = 98;
+        const outOfView =
+          box.top < navOffset || box.top > window.innerHeight - 180;
+        if (outOfView) {
+          const nextTop = Math.max(0, window.scrollY + box.top - navOffset);
+          window.scrollTo({
+            top: nextTop,
+            left: 0,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? "instant"
+              : "smooth",
+          });
+        }
       }
     }
-    const timer = window.setTimeout(computeRect, 180);
+
+    const timer = window.setTimeout(computeRect, 220);
     computeRect();
     window.addEventListener("resize", computeRect);
-    window.addEventListener("scroll", computeRect, true);
+    window.addEventListener("scroll", computeRect, { passive: true });
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("resize", computeRect);
-      window.removeEventListener("scroll", computeRect, true);
+      window.removeEventListener("scroll", computeRect);
     };
-  }, [stepIndex, pathname, navigate, selector]);
+  }, [stepIndex, selector]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeForSession();
-      else if (e.key === "ArrowRight" && stepIndex < steps.length - 1)
+      else if (e.key === "ArrowRight" && stepIndex < steps.length - 1) {
+        userSteppedRef.current = true;
         setStepIndex((i) => i + 1);
-      else if (e.key === "ArrowLeft" && stepIndex > 0)
+      } else if (e.key === "ArrowLeft" && stepIndex > 0) {
+        userSteppedRef.current = true;
         setStepIndex((i) => i - 1);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -198,15 +219,9 @@ function OnboardingTourDialog({
   return (
     <div
       className="ou-tour-root"
-      role="dialog"
-      aria-modal="true"
+      role="region"
       aria-labelledby="ou-tour-title"
     >
-      <div
-        className="ou-tour-backdrop"
-        onClick={closeForSession}
-        aria-hidden="true"
-      />
       {rect && (
         <div
           className="ou-tour-spotlight"
@@ -264,7 +279,10 @@ function OnboardingTourDialog({
               aria-label={`${idx + 1}. ${s.title}`}
               className="ou-tour-dot"
               data-active={idx === stepIndex || undefined}
-              onClick={() => setStepIndex(idx)}
+              onClick={() => {
+                userSteppedRef.current = true;
+                setStepIndex(idx);
+              }}
             />
           ))}
         </div>
@@ -295,7 +313,10 @@ function OnboardingTourDialog({
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1 px-2.5 text-xs"
-                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+                onClick={() => {
+                  userSteppedRef.current = true;
+                  setStepIndex((i) => Math.max(0, i - 1));
+                }}
               >
                 <ArrowLeft size={13} aria-hidden="true" />
                 {t("上一步")}
@@ -306,9 +327,10 @@ function OnboardingTourDialog({
                 type="button"
                 size="sm"
                 className="h-8 gap-1 px-3.5 text-xs font-semibold"
-                onClick={() =>
-                  setStepIndex((i) => Math.min(steps.length - 1, i + 1))
-                }
+                onClick={() => {
+                  userSteppedRef.current = true;
+                  setStepIndex((i) => Math.min(steps.length - 1, i + 1));
+                }}
               >
                 {t("下一步")}
                 <ArrowRight size={13} aria-hidden="true" />

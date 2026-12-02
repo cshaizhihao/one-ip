@@ -155,7 +155,7 @@ export function AppLayout() {
           className="min-w-0"
           listClassName="h-10 w-max justify-start gap-1 bg-transparent p-0"
           highlightClassName="rounded-xl bg-primary/14 shadow-[inset_0_1px_0_rgb(255_255_255/12%)] ring-1 ring-primary/25"
-          triggerClassName="h-10 flex-none rounded-xl border-0 px-3 text-[13px] text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground data-[state=active]:font-semibold data-[state=active]:text-primary"
+          triggerClassName="h-10 flex-none rounded-xl border-0 px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground data-[state=active]:text-primary"
           renderList={(list) => (
             <nav ref={navRef} className="app-nav" aria-label={t("主导航")}>
               <Link
@@ -246,7 +246,12 @@ export function AppLayout() {
         <AppUpdateChecker />
       </aside>
       <BuildInfo />
-      <Toaster richColors theme={resolvedTheme} position="top-right" />
+      <Toaster
+        richColors
+        theme={resolvedTheme}
+        position="bottom-right"
+        offset={20}
+      />
     </>
   );
 }

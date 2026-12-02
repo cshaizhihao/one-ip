@@ -34,13 +34,13 @@ export function SplashScreen({ onFinish }: { onFinish?: () => void }) {
     if (phase === "exit") {
       const doneTimer = window.setTimeout(() => {
         setPhase("gone");
-      }, 420);
+      }, 280);
       return () => window.clearTimeout(doneTimer);
     }
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const holdMs = reduced ? 450 : 1380;
+    const holdMs = reduced ? 320 : 880;
     const exitTimer = window.setTimeout(() => {
       try {
         sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
@@ -58,6 +58,7 @@ export function SplashScreen({ onFinish }: { onFinish?: () => void }) {
     <div
       className="ou-splash"
       data-phase={phase}
+      onClick={dismiss}
       role="status"
       aria-live="polite"
       aria-label={t("正在启动 OU PING 欧记分流检测")}
@@ -71,7 +72,10 @@ export function SplashScreen({ onFinish }: { onFinish?: () => void }) {
       <button
         type="button"
         className="ou-splash-skip"
-        onClick={dismiss}
+        onClick={(e) => {
+          e.stopPropagation();
+          dismiss();
+        }}
         aria-label={t("跳过开屏动画")}
       >
         {t("跳过")} ›

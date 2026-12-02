@@ -162,11 +162,6 @@ function ConnectivityGroup({
       : queries[index].data,
     running: queries[index].isFetching,
   }));
-  // Keep untouched rows in place so sorting cannot trigger extra offscreen tests.
-  if (queries.every((query) => query.isSuccess || query.isError) && !busy)
-    tableRows.sort(
-      (a, b) => (a.result?.median ?? Infinity) - (b.result?.median ?? Infinity),
-    );
   return (
     <section className="country-block connectivity-section">
       <div className="connectivity-heading">
@@ -215,7 +210,6 @@ function ConnectivityGroup({
             data={tableRows}
             getRowId={(row) => row.name}
             animateChanges={false}
-            animateSorting
           />
           {showLegend && (
             <div className="legend connectivity-legend mt-3 border-t pt-3 text-xs">

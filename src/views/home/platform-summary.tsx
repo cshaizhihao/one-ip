@@ -3,7 +3,6 @@ import { SiteLogo } from "@/components/site-logo";
 import { Pending } from "@/components/toolkit";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { UnderlineHover } from "@/components/underline-hover";
-import { useSortAnimation } from "@/hooks/use-sort-animation";
 import { t } from "@/i18n";
 import { aiPlatforms } from "@/views/ai/platforms";
 import { probeAiDomain } from "@/views/ai/probe";
@@ -53,22 +52,6 @@ export function PlatformSummary() {
     platform,
     query: connectivity[index],
   }));
-  if (
-    connectivity.every(
-      (query) => !query.isFetching && (query.isSuccess || query.isError),
-    )
-  )
-    orderedPlatforms.sort((a, b) => {
-      const left = a.query.data?.median;
-      const right = b.query.data?.median;
-      return (
-        (left != null && left >= 0 ? left : Infinity) -
-        (right != null && right >= 0 ? right : Infinity)
-      );
-    });
-  const sortRef = useSortAnimation(
-    orderedPlatforms.map(({ platform }) => platform.id).join("|"),
-  );
   return (
     <div className="home-platform-summary">
       <Card className="home-ai-summary">
@@ -76,10 +59,7 @@ export function PlatformSummary() {
           <CardTitle as="h2">{t("AI 访问概览")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div
-            ref={sortRef}
-            className="grid grid-cols-2 gap-x-3 md:grid-cols-1 lg:grid-cols-2"
-          >
+          <div className="grid grid-cols-2 gap-x-3 md:grid-cols-1 lg:grid-cols-2">
             {orderedPlatforms.map(({ platform, query }) => {
               const latency = query.data?.median;
               return (
