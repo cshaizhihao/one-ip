@@ -1811,5 +1811,13 @@
   "NodeSeek": "NodeSeek",
   "npm": "npm",
   "ipify IPv6": "ipify IPv6",
-  "Cloudflare IPv6": "Cloudflare IPv6"
+  "Cloudflare IPv6": "Cloudflare IPv6",
+  "出口 IP · 运营商 / ASN": "Exit IP · ISP / ASN",
+  "查归属…": "Resolving…",
+  "该站点采用自有边缘网络（非 Cloudflare），未开放浏览器跨域回显客户端出口 IP；右侧延迟正常即代表网络可达。": "This platform uses its own edge network (non-Cloudflare) without a CORS client-IP echo endpoint; a valid latency on the right confirms reachability.",
+  "Google 自有边缘 · 不回显出口": "Google Edge · No IP Echo",
+  "自有边缘 · 不回显出口": "Custom Edge · No IP Echo",
+  "未获取到出口，可能受跨域或连接拦截影响。": "Could not read exit IP due to CORS or connection filtering.",
+  "出口探测受阻": "Exit Probe Blocked",
+  "该平台采用自有边缘网络（如 Google GFE 等），未开放浏览器跨域回显专属出口 IP；下方列出你的国内与国际通用出口及运营商供对照。": "This platform runs on its own edge network (e.g., Google GFE) and does not expose a cross-origin client IP echo; your domestic and global exits with ISP/ASN are shown below for reference."
 }
