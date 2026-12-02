@@ -6,7 +6,14 @@ const unavailable = () => new HttpError(502, "官方状态数据暂不可用");
 async function pageText(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw unavailable();
-  return response.text();
+  const len = Number(response.headers.get("Content-Length") || 0);
+  if (len > 2_000_000) {
+    await response.body?.cancel();
+    throw unavailable();
+  }
+  const text = await response.text();
+  if (text.length > 2_000_000) throw unavailable();
+  return text;
 }
 
 function rssItems(xml) {

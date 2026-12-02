@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConnectivityTile, homeTargets } from "@/components/connectivity";
+import { CopyButton } from "@/components/copy-button";
 import { CountryFlag } from "@/components/country-flag";
+import { HomeQuickSearch } from "@/components/home-quick-search";
 import { NumberTicker } from "@/components/number-ticker";
 import { SiteLogo } from "@/components/site-logo";
 import {
@@ -21,7 +23,7 @@ import { toolGroups } from "@/layout/routes";
 import { companyTypeColors } from "@/lib/ip-badge-colors";
 import { ipScoreColor } from "@/lib/ip-score";
 import { BrowserSummary } from "@/views/browser/summary";
-import { lookupIp } from "@/views/ip/api";
+import { fetchIpOsint, lookupIp } from "@/views/ip/api";
 import { testConnectivity, type ProbeResult } from "@/views/link/api";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import {
@@ -29,11 +31,13 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ChevronDown,
+  Database,
   Fingerprint,
   Network,
   Radar,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { getGeo, getBrowserIp, getDomesticIp } from "./api";
@@ -70,6 +74,7 @@ export function HomePage() {
           "split",
           "geoip",
           "lookup-ip-coffee",
+          "ip-osint",
           "connectivity",
           "connectivity-progress",
           "ai-preview",
@@ -160,25 +165,53 @@ export function HomePage() {
     queries: ips.map((ip) => ({
       queryKey: ["lookup-ip-coffee", ip],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
-        lookupIp(ip, AbortSignal.any([signal, AbortSignal.timeout(3000)])),
+        lookupIp(ip, AbortSignal.any([signal, AbortSignal.timeout(3500)])),
       staleTime: 3600_000,
       retry: false,
       refetchOnWindowFocus: false,
     })),
   });
   const typeByIp = new Map(ips.map((ip, index) => [ip, typeQueries[index]]));
+  const osintQueries = useQueries({
+    queries: ips.map((ip) => ({
+      queryKey: ["ip-osint", ip],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        fetchIpOsint(ip, AbortSignal.any([signal, AbortSignal.timeout(4500)])),
+      staleTime: 600_000,
+      retry: false,
+      refetchOnWindowFocus: false,
+    })),
+  });
+  const osintByIp = new Map(ips.map((ip, index) => [ip, osintQueries[index]]));
   const resolvedIps = cards.flatMap(({ data }) => (data ? [data.ip] : []));
   const routesMatch =
     resolvedIps.length === 2 && resolvedIps[0] === resolvedIps[1];
+  const uniqueExitCount = new Set(resolvedIps).size;
   const routeStatus = probes.some((query) => query.isPending)
     ? t("正在检测两条出口路径…")
     : routesMatch
       ? t("国内与外部探测使用同一出口")
-      : t("已识别 {0} 个出口", [new Set(resolvedIps).size]);
+      : t("已识别 {0} 个出口", [uniqueExitCount]);
+  const splitTone = probes.some((query) => query.isPending)
+    ? "pending"
+    : uniqueExitCount >= 2
+      ? "split"
+      : "single";
+
   return (
     <div className="home-page">
       <section className="home-command-bar">
         <div className="home-command-copy">
+          <div className="home-hero-badges">
+            <span className="home-live-pill">
+              <span className="home-live-dot" aria-hidden="true" />
+              {t("实时双栈分流监测")}
+            </span>
+            <span className="home-osint-pill">
+              <Database size={11} aria-hidden="true" />
+              {t("6 大 GitHub 开源库每日同步")}
+            </span>
+          </div>
           <h1>{t("分流总览")}</h1>
           <p>{t("正在从多个网络路径核对当前出口、归属地与运营商。")}</p>
         </div>
@@ -197,8 +230,14 @@ export function HomePage() {
           <span>{refreshing ? t("检测中...") : t("重新检测")}</span>
         </ActionButton>
         <PrivacyToggle iconOnly />
+        <HomeQuickSearch />
       </section>
-      <section className="home-signal-grid" aria-label={t("当前出口对照")}>
+
+      <section
+        className="home-signal-grid"
+        aria-label={t("当前出口对照")}
+        data-tour="exit-stage"
+      >
         <Card className="home-route-stage">
           <CardHeader className="route-stage-header">
             <div>
@@ -206,16 +245,21 @@ export function HomePage() {
                 <Radar aria-hidden="true" />
                 {t("当前出口对照")}
               </CardTitle>
-              <p>{routeStatus}</p>
+              <span className="route-stage-pill" data-tone={splitTone}>
+                <ShieldCheck size={12} aria-hidden="true" />
+                {routeStatus}
+              </span>
             </div>
           </CardHeader>
           <CardContent className="route-stage-grid">
             {cards.map(({ query, data, version, kind, label }) => {
               const pending = !data && query.isPending;
               const classification = data ? typeByIp.get(data.ip) : undefined;
+              const osint = data ? osintByIp.get(data.ip)?.data : undefined;
               const geo = data
                 ? {
                     ...data,
+                    ...osint?.geoSources?.[0],
                     ...classification?.data?.geo,
                     ...geoByIp.get(data.ip)?.data,
                   }
@@ -223,63 +267,78 @@ export function HomePage() {
               const company = classification?.isSuccess
                 ? classification.data.coffee
                 : undefined;
-              const score = company?.trust_score;
+              const score =
+                company?.trust_score ?? osint?.consensus?.trustEstimate ?? undefined;
               const hasScore =
                 typeof score === "number" &&
                 Number.isFinite(score) &&
                 score >= 0 &&
                 score <= 100;
-              const typeLabels = company
-                ? [
-                    company.company_type
-                      ? {
-                          label: company.company_type,
-                          color:
-                            companyTypeColors[
-                              company.company_type.toLowerCase()
-                            ] ?? "bg-primary/5 text-primary dark:bg-primary/10",
-                        }
-                      : null,
-                    company.is_public_service === true
-                      ? {
-                          label: t("公共服务"),
-                          color:
-                            "bg-primary/15 text-primary dark:bg-primary/20",
-                        }
-                      : null,
-                    company.isResidential === true && !company.is_public_service
-                      ? {
-                          label: t("家庭住宅 IP"),
-                          color:
-                            "bg-primary/25 text-primary dark:bg-primary/30",
-                        }
-                      : null,
-                    company.is_datacenter === true && !company.is_public_service
-                      ? {
-                          label: t("机房 IP"),
-                          color: "bg-primary/5 text-primary dark:bg-primary/10",
-                        }
-                      : null,
-                    company.is_mobile === true
-                      ? {
-                          label: t("移动网络"),
-                          color:
-                            "bg-primary/15 text-primary dark:bg-primary/20",
-                        }
-                      : null,
-                    company.is_proxy === true ||
-                    company.is_vpn === true ||
-                    company.is_tor === true
-                      ? {
-                          label: t("代理 / VPN / Tor"),
-                          color:
-                            "bg-primary/10 text-primary dark:bg-primary/15",
-                        }
-                      : null,
-                  ]
-                    .filter((item) => item !== null)
-                    .slice(0, 2)
-                : [];
+              const typeLabels = [
+                osint?.consensus?.cnOperator
+                  ? {
+                      label: osint.consensus.cnOperator.split(" ")[0],
+                      color: "bg-emerald-500/15 text-emerald-300",
+                    }
+                  : null,
+                ...(company
+                  ? [
+                      company.company_type
+                        ? {
+                            label: company.company_type,
+                            color:
+                              companyTypeColors[
+                                company.company_type.toLowerCase()
+                              ] ?? "bg-primary/5 text-primary dark:bg-primary/10",
+                          }
+                        : null,
+                      company.is_public_service === true
+                        ? {
+                            label: t("公共服务"),
+                            color:
+                              "bg-primary/15 text-primary dark:bg-primary/20",
+                          }
+                        : null,
+                      company.isResidential === true &&
+                      !company.is_public_service
+                        ? {
+                            label: t("家庭住宅 IP"),
+                            color:
+                              "bg-primary/25 text-primary dark:bg-primary/30",
+                          }
+                        : null,
+                      (company.is_datacenter === true ||
+                        osint?.consensus?.isDatacenter) &&
+                      !company.is_public_service
+                        ? {
+                            label: t("机房 IP"),
+                            color:
+                              "bg-primary/5 text-primary dark:bg-primary/10",
+                          }
+                        : null,
+                      company.is_mobile === true
+                        ? {
+                            label: t("移动网络"),
+                            color:
+                              "bg-primary/15 text-primary dark:bg-primary/20",
+                          }
+                        : null,
+                      company.is_proxy === true ||
+                      company.is_vpn === true ||
+                      company.is_tor === true ||
+                      osint?.consensus?.isVpn ||
+                      osint?.consensus?.isTor
+                        ? {
+                            label: t("代理 / VPN / Tor"),
+                            color:
+                              "bg-primary/10 text-primary dark:bg-primary/15",
+                          }
+                        : null,
+                    ]
+                  : []),
+              ]
+                .filter((item): item is { label: string; color: string } => item !== null)
+                .slice(0, 3);
               const loading =
                 pending ||
                 Boolean(
@@ -306,17 +365,27 @@ export function HomePage() {
                   <div className="route-lane-content">
                     <div className="route-lane-heading">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <span>{label}</span>
+                        <span className="route-kind-tag" data-kind={kind}>
+                          {label}
+                        </span>
                         {typeLabels.map((type) => (
                           <Badge
                             key={type.label}
                             variant="secondary"
-                            className={`route-type-badge h-4 px-1.5 text-[10px] font-medium tracking-normal ${type.color}`}
+                            className={`route-type-badge h-5 px-2 text-[10px] font-medium tracking-normal ${type.color}`}
                           >
                             {type.label}
                           </Badge>
                         ))}
                       </div>
+                      {data && (
+                        <div className="route-lane-actions">
+                          <CopyButton
+                            value={data.ip}
+                            className="relative z-10 size-7 rounded-md text-emerald-200/75 hover:bg-white/10 hover:text-white"
+                          />
+                        </div>
+                      )}
                     </div>
                     <div className="route-address-row">
                       <div className="ip-value">
@@ -351,19 +420,34 @@ export function HomePage() {
                       {loading ? (
                         <Pending>{t("正在查询归属信息…")}</Pending>
                       ) : geo?.country || geo?.city || geo?.isp ? (
-                        <>
-                          <p>
-                            {[geo.country, geo.region, geo.city]
-                              .filter(Boolean)
-                              .filter((item, i, all) => all.indexOf(item) === i)
-                              .join(" · ")}
-                          </p>
-                          <p className="mt-1 text-xs">
-                            {[geo.isp, geo.asn ? `AS${geo.asn}` : undefined]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        </>
+                        <div className="route-lane-meta-inner">
+                          <div>
+                            <p>
+                              {[geo.country, geo.region, geo.city]
+                                .filter(Boolean)
+                                .filter(
+                                  (item, i, all) => all.indexOf(item) === i,
+                                )
+                                .join(" · ")}
+                            </p>
+                            <p className="mt-0.5 text-xs">
+                              {[
+                                geo.isp,
+                                geo.asn
+                                  ? `AS${String(geo.asn).replace(/^AS/i, "")}`
+                                  : undefined,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          </div>
+                          {data && (
+                            <span className="route-dossier-cta" aria-hidden="true">
+                              {t("深度画像")}
+                              <ArrowRight size={12} />
+                            </span>
+                          )}
+                        </div>
                       ) : data ? (
                         <div className="flex items-center justify-between gap-2 text-xs">
                           <span>{t("归属信息暂不可用")}</span>
@@ -384,12 +468,14 @@ export function HomePage() {
               );
             })}
             <span className="route-observer" aria-hidden="true">
+              <span className="route-observer-pulse" />
               <span className="route-observer-frame">
                 <img
-                  src="/route-observer-cat.png"
-                  width="64"
-                  height="64"
+                  src="/ou-ping-logo.png"
+                  width="56"
+                  height="56"
                   alt=""
+                  decoding="async"
                 />
               </span>
               <span className="route-observer-direction">
@@ -420,12 +506,13 @@ export function HomePage() {
           </CardContent>
         </Card>
       </section>
+
       <div className="home-dashboard-grid">
-        <div className="home-split-panel">
+        <div className="home-split-panel" data-tour="split-matrix">
           <SplitResults summary />
         </div>
         <PlatformSummary />
-        <div className="home-browser-panel">
+        <div className="home-browser-panel" data-tour="ai-browser-suite">
           <BrowserSummary />
         </div>
         <Card className="home-shortcuts">
@@ -489,6 +576,7 @@ export function HomePage() {
           </CardContent>
         </Card>
       </div>
+
       <details className="home-tool-directory">
         <summary>
           <span>

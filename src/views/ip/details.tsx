@@ -16,6 +16,7 @@ import { coffeeThreatLabels, type CoffeeLookup } from "./coffee";
 import { IpFacts } from "./field-help";
 import { IpLatency } from "./latency";
 import { LocationMap } from "./location-map";
+import { IpOsintPanel } from "./osint-panel";
 import { PerfectScoreEffects } from "./perfect-score-effects";
 import { ipProfile } from "./profile";
 import { useIpLatency } from "./use-ip-latency";
@@ -282,6 +283,7 @@ export function IpDetails({
           ]}
         />
       </ToolCard>
+      {data.osint && <IpOsintPanel osint={data.osint} />}
       <ToolCard title={t("地理位置 · 多源对比")}>
         {mobile ? (
           data.sources.length ? (

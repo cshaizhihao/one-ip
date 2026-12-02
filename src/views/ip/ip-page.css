@@ -1,11 +1,12 @@
 .ip-query-console {
   display: grid;
   gap: 15px;
-  margin-bottom: 16px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--card) 94%, transparent);
+  margin-bottom: 18px;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(14px);
   box-shadow: var(--tool-shadow);
 }
 
@@ -13,43 +14,58 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
 }
 
 .ip-query-icon {
   display: grid;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--primary) 34%, var(--border));
-  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 36%, var(--border));
+  border-radius: 12px;
   color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
 }
 
 .ip-query-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
 }
 
 .ip-query-heading h1 {
   margin: 0;
   color: var(--foreground);
-  font-size: 21px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 750;
   line-height: 1.3;
 }
 
+.ip-db-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
+  border-radius: 999px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  font-size: 11px;
+  font-weight: 650;
+}
+
 .ip-query-heading p {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   color: var(--muted-foreground);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .ip-query-console .lookup-input-group {
-  height: 44px;
+  height: 46px;
+  border-radius: 12px;
   border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
   background: var(--background);
   transition:
@@ -59,12 +75,13 @@
 
 .ip-query-console .lookup-input-group:focus-within {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
 .ip-query-console .lookup-input-group .action-button {
-  height: 34px;
-  min-width: 82px;
+  height: 36px;
+  min-width: 88px;
+  border-radius: 9px;
 }
 
 .ip-history {
@@ -110,32 +127,36 @@
   align-items: center;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--muted);
   transition:
+    transform 150ms ease,
     border-color 160ms ease,
     background-color 160ms ease;
 }
 
 .ip-history-chip:hover {
-  border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
-  background: color-mix(in srgb, var(--primary) 7%, var(--muted));
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+  background: color-mix(in srgb, var(--primary) 8%, var(--muted));
 }
 
 .ip-history-chip > button:first-child {
   min-height: 32px;
-  padding: 5px 5px 5px 9px;
+  padding: 5px 10px;
   border: 0;
   color: var(--foreground);
-  font-size: 11px;
+  background: transparent;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 
 .ip-history-remove {
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  margin-right: 2px;
+  border-radius: 999px;
   color: var(--muted-foreground);
 }
 
@@ -148,15 +169,245 @@
   margin: 0 0 12px;
 }
 
+/* ==========================================================================
+   GitHub Open-Source IP Intelligence Matrix (.osint-*)
+   ========================================================================== */
+.osint-source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+  border-radius: 999px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.osint-consensus-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--muted) 72%, var(--card));
+}
+
+.osint-consensus-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.osint-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.osint-tag[data-tone="good"] {
+  color: var(--success-text);
+  background: var(--success-soft);
+}
+
+.osint-tag[data-tone="info"] {
+  color: var(--info-text);
+  background: var(--info-soft);
+}
+
+.osint-tag[data-tone="bad"] {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.osint-risk-meter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+.osint-risk-meter > span {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.osint-risk-meter > strong {
+  color: var(--success);
+  font-size: 18px;
+  font-weight: 760;
+}
+
+.osint-risk-meter > strong[data-mid] {
+  color: var(--warning);
+}
+
+.osint-risk-meter > strong[data-high] {
+  color: var(--danger);
+}
+
+.osint-risk-meter small {
+  margin-left: 1px;
+  color: var(--subtle);
+  font-size: 10px;
+}
+
+.osint-db-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.osint-db-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 92%, var(--muted));
+  transition:
+    transform 170ms ease,
+    border-color 170ms ease,
+    box-shadow 170ms ease;
+}
+
+.osint-db-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+  box-shadow: var(--tool-shadow);
+}
+
+.osint-db-card[data-state="alert"] {
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--border));
+  background: color-mix(in srgb, var(--danger) 5%, var(--card));
+}
+
+.osint-db-card[data-state="matched"] {
+  border-color: color-mix(in srgb, var(--info-text) 38%, var(--border));
+  background: color-mix(in srgb, var(--info-text) 5%, var(--card));
+}
+
+.osint-db-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.osint-db-title {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.osint-db-title:hover {
+  color: var(--primary);
+}
+
+.osint-db-title svg {
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+.osint-db-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+.osint-db-badge[data-state="clean"] {
+  color: var(--success-text);
+  background: var(--success-soft);
+}
+
+.osint-db-badge[data-state="matched"] {
+  color: var(--info-text);
+  background: var(--info-soft);
+}
+
+.osint-db-badge[data-state="alert"] {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+}
+
+.osint-db-badge[data-state="unknown"] {
+  color: var(--muted-foreground);
+  background: var(--muted);
+}
+
+.osint-db-detail {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.osint-db-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 75%, transparent);
+  font-size: 10px;
+}
+
+.osint-db-repo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.osint-db-cycle {
+  flex-shrink: 0;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@media (max-width: 64rem) {
+  .osint-db-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 48rem) {
   .ip-query-console {
     gap: 12px;
     margin-bottom: 12px;
-    padding: 14px;
+    padding: 15px;
   }
 
   .ip-query-heading h1 {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .ip-query-console .lookup-input-group {
@@ -164,28 +415,29 @@
   }
 
   .ip-query-console .lookup-input-group .action-button {
-    height: 44px;
-    min-width: 72px;
+    height: 40px;
+    min-width: 76px;
   }
 
   .ip-history-chip,
   .ip-history-chip > button:first-child {
-    min-height: 44px;
+    min-height: 38px;
   }
 
   .ip-history-remove {
-    width: 44px;
-    height: 44px;
+    width: 34px;
+    height: 34px;
   }
 
-  .ip-history-clear {
-    min-height: 44px;
+  .osint-db-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ip-query-console .lookup-input-group,
-  .ip-history-chip {
+  .ip-history-chip,
+  .osint-db-card {
     transition: none;
   }
 }

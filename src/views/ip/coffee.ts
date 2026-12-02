@@ -1,5 +1,43 @@
 import type { Geo, Lookup } from "@/lib/types";
 
+export interface GithubDbMatch {
+  id: string;
+  name: string;
+  repo: string;
+  category: "privacy" | "hosting" | "threat" | "operator" | "infra" | string;
+  matched: boolean | null;
+  cidr?: string;
+  detail?: string;
+  updatedCycle?: string;
+}
+
+export interface IpOsintConsensus {
+  riskScore: number | null;
+  trustEstimate: number | null;
+  isVpn: boolean;
+  isProxy: boolean;
+  isTor: boolean;
+  isDatacenter: boolean;
+  isMobile: boolean;
+  isThreat: boolean;
+  isCrawler: boolean;
+  isBogon: boolean;
+  companyName?: string;
+  companyType?: string;
+  abuserScore?: string;
+  cnOperator?: string;
+  infraTag?: string;
+  sourcesCount: number;
+}
+
+export interface IpOsintPayload {
+  ip: string;
+  checkedAt: string;
+  geoSources: Geo[];
+  githubDatabases: GithubDbMatch[];
+  consensus: IpOsintConsensus;
+}
+
 export interface CoffeeIp {
   registered_country_code?: string;
   registered_country?: string;
@@ -76,6 +114,7 @@ export interface CoffeeIp {
 }
 export interface CoffeeLookup extends Lookup {
   coffee: CoffeeIp;
+  osint?: IpOsintPayload;
 }
 export function coffeeThreatLabels(data: CoffeeIp, riskOnly = false): string[] {
   return (data.intelligence?.threats ?? [])
@@ -131,4 +170,114 @@ export function adaptCoffee(data: CoffeeIp): CoffeeLookup {
       recent_abuse: data.is_abuser,
     },
   };
+}
+
+function toAsnNumber(value: string | number | undefined): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") {
+    const match = value.match(/(?:AS)?(\d+)/i);
+    if (match) return Number(match[1]);
+  }
+  return undefined;
+}
+
+export function mergeCoffeeWithOsint(
+  lookup: CoffeeLookup,
+  osint?: IpOsintPayload,
+): CoffeeLookup {
+  if (!osint) return lookup;
+  const seenSources = new Set(
+    lookup.sources.map((item) => item.source?.toLowerCase()),
+  );
+  const extraSources = (osint.geoSources ?? []).filter((item) => {
+    const key = item.source?.toLowerCase();
+    if (!key || seenSources.has(key)) return false;
+    seenSources.add(key);
+    return true;
+  });
+  const sources = [...lookup.sources, ...extraSources];
+  const coordinates = sources.find(
+    (g) => g.latitude != null && g.longitude != null,
+  );
+  const d = lookup.coffee;
+  const c = osint.consensus;
+  const coffee: CoffeeIp = {
+    ...d,
+    country: d.country || extraSources[0]?.country,
+    countryCode: d.countryCode || extraSources[0]?.country_code,
+    region: d.region || extraSources[0]?.region,
+    city: d.city || extraSources[0]?.city,
+    isp: d.isp || c.cnOperator || extraSources[0]?.isp,
+    asn: d.asn ?? toAsnNumber(extraSources.find((s) => s.asn)?.asn),
+    company_name: d.company_name || c.companyName,
+    company_type: d.company_type || c.companyType,
+    abuser_score: d.abuser_score || c.abuserScore,
+    trust_score: d.trust_score ?? c.trustEstimate ?? undefined,
+    is_vpn: d.is_vpn ?? c.isVpn,
+    is_proxy: d.is_proxy ?? c.isProxy,
+    is_tor: d.is_tor ?? c.isTor,
+    is_datacenter: d.is_datacenter ?? c.isDatacenter,
+    is_mobile: d.is_mobile ?? c.isMobile,
+    is_crawler: d.is_crawler ?? c.isCrawler,
+    is_abuser: d.is_abuser ?? c.isThreat,
+    is_bogon: d.is_bogon ?? c.isBogon,
+  };
+  return {
+    coffee,
+    osint,
+    geo: {
+      ...lookup.geo,
+      country: coffee.country,
+      country_code: coffee.countryCode,
+      region: coffee.region,
+      city: coffee.city,
+      isp: coffee.isp,
+      asn: coffee.asn,
+      latitude: lookup.geo.latitude ?? coordinates?.latitude,
+      longitude: lookup.geo.longitude ?? coordinates?.longitude,
+      source: "Net.Coffee + GitHub OSINT",
+    },
+    sources,
+    risk: {
+      available: true,
+      source: "Net.Coffee · GitHub OSINT",
+      vpn: coffee.is_vpn || c.isVpn,
+      proxy: coffee.is_proxy || c.isProxy,
+      tor: coffee.is_tor || c.isTor,
+      bot_status: coffee.is_crawler || c.isCrawler,
+      recent_abuse: coffee.is_abuser || c.isThreat,
+    },
+  };
+}
+
+export function adaptOsintFallback(osint: IpOsintPayload): CoffeeLookup {
+  const primary = osint.geoSources[0] ?? { ip: osint.ip };
+  const c = osint.consensus;
+  const matchedCidr = osint.githubDatabases.find((d) => d.cidr)?.cidr;
+  return mergeCoffeeWithOsint(
+    adaptCoffee({
+      ip: osint.ip,
+      cidr: matchedCidr,
+      trust_score: c.trustEstimate ?? undefined,
+      country: primary.country,
+      countryCode: primary.country_code,
+      region: primary.region,
+      city: primary.city,
+      isp: primary.isp || c.cnOperator,
+      asn: toAsnNumber(primary.asn),
+      company_name: c.companyName || primary.isp,
+      company_type: c.companyType,
+      abuser_score: c.abuserScore,
+      is_vpn: c.isVpn,
+      is_proxy: c.isProxy,
+      is_tor: c.isTor,
+      is_datacenter: c.isDatacenter,
+      is_mobile: c.isMobile,
+      is_crawler: c.isCrawler,
+      is_abuser: c.isThreat,
+      is_bogon: c.isBogon,
+      isResidential: !c.isDatacenter && !c.isVpn && !c.isProxy && !c.isTor,
+    }),
+    osint,
+  );
 }

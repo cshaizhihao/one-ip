@@ -6,6 +6,7 @@ import { HttpError, inputJson, json, publicIp } from "./http.js";
 import { siteIcon } from "./icons.js";
 import { ipHealth } from "./ip-health.js";
 import { ipNetwork } from "./ip-network.js";
+import { ipOsint } from "./ip-osint.js";
 import { ipType } from "./ip-type.js";
 import { mapConfig } from "./map.js";
 import { startPing, pingResult, pingNodes } from "./ping.js";
@@ -72,6 +73,8 @@ export default {
         return json(data);
       }
       if (path === "/ip/health") return await ipHealth(request, env);
+      if (path.startsWith("/ip/osint/"))
+        return await ipOsint(decodeURIComponent(path.slice(10)), url.origin);
       if (path.startsWith("/ip-type/"))
         return await ipType(decodeURIComponent(path.slice(9)), url.origin);
       if (path.startsWith("/geoip/"))

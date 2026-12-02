@@ -1,12 +1,18 @@
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AmbientStarfield } from "@/components/ambient-starfield";
 import { BuildInfo } from "@/components/build-info";
 import { LanguageSelect } from "@/components/language-select";
+import {
+  OnboardingTour,
+  TourTriggerButton,
+} from "@/components/onboarding-tour";
+import { shouldAutoOpenTour } from "@/components/onboarding-state";
 import { AppUpdateChecker } from "@/components/providers/app-update-checker";
 import { ShareSite } from "@/components/share-site";
+import { SplashScreen } from "@/components/splash-screen";
 import { ThemeToggleButton } from "@/components/theme/theme-toggle-button";
-import { Pending } from "@/components/toolkit";
+import { Pending, PrivacyToggle } from "@/components/toolkit";
 import { AnimatedSegmentedTabs } from "@/components/ui/animated-segmented-tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { UnderlineHover } from "@/components/underline-hover";
@@ -40,7 +46,7 @@ const options = navigationRoutes.map((route) => {
     value: route.value,
     label: (
       <>
-        <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+        <Icon className="size-4" strokeWidth={1.85} aria-hidden="true" />
         <span className="nav-full">{route.label}</span>
         <span className="nav-short">{route.short}</span>
       </>
@@ -52,11 +58,20 @@ function BrandLockup({ compact = false }: { compact?: boolean }) {
   return (
     <span className="brand-lockup" data-compact={compact || undefined}>
       <span className="brand-mark">
-        <img src="/ou-ping-logo.png" width="42" height="42" alt="" />
+        <img
+          src="/ou-ping-logo.png"
+          width="42"
+          height="42"
+          alt=""
+          decoding="async"
+        />
       </span>
       <span className="brand-copy">
-        <strong>OU PING</strong>
-        <small>欧记分流检测</small>
+        <strong>
+          OU PING
+          <em className="brand-domain-badge">SEEKPING</em>
+        </strong>
+        <small>{t("欧记分流检测 · 多源开源情报台")}</small>
       </span>
     </span>
   );
@@ -68,6 +83,18 @@ export function AppLayout() {
   const navigate = useNavigate();
   const navRef = useRef<HTMLElement>(null);
   const activeRoute = activeNavigationRoute(pathname);
+  const [tourOpen, setTourOpen] = useState(false);
+  const autoCheckedRef = useRef(false);
+
+  const handleSplashFinish = useCallback(() => {
+    if (autoCheckedRef.current) return;
+    autoCheckedRef.current = true;
+    if (pathname === "/" && shouldAutoOpenTour()) {
+      window.setTimeout(() => {
+        setTourOpen(true);
+      }, 360);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -97,6 +124,8 @@ export function AppLayout() {
 
   return (
     <>
+      <SplashScreen onFinish={handleSplashFinish} />
+      <OnboardingTour open={tourOpen} onOpenChange={setTourOpen} />
       <AmbientStarfield />
       <div className="app-container" data-home={pathname === "/" || undefined}>
         <header className="mobile-site-header">
@@ -107,7 +136,9 @@ export function AppLayout() {
           >
             <BrandLockup compact />
           </Link>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
+            <TourTriggerButton compact onClick={() => setTourOpen(true)} />
+            <PrivacyToggle iconOnly />
             <ShareSite />
             <LanguageSelect />
             <ThemeToggleButton className="size-8 rounded-full text-muted-foreground" />
@@ -122,9 +153,9 @@ export function AppLayout() {
           }}
           activationMode="manual"
           className="min-w-0"
-          listClassName="h-9 w-max justify-start gap-0.5 bg-transparent p-0"
-          highlightClassName="rounded-lg bg-primary/10 shadow-none ring-0"
-          triggerClassName="h-9 flex-none rounded-lg border-0 px-2 text-[13px] text-muted-foreground hover:bg-accent/50 data-[state=active]:font-semibold data-[state=active]:text-primary"
+          listClassName="h-10 w-max justify-start gap-1 bg-transparent p-0"
+          highlightClassName="rounded-xl bg-primary/14 shadow-[inset_0_1px_0_rgb(255_255_255/12%)] ring-1 ring-primary/25"
+          triggerClassName="h-10 flex-none rounded-xl border-0 px-3 text-[13px] text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground data-[state=active]:font-semibold data-[state=active]:text-primary"
           renderList={(list) => (
             <nav ref={navRef} className="app-nav" aria-label={t("主导航")}>
               <Link
@@ -138,7 +169,11 @@ export function AppLayout() {
                 {list}
                 <ScrollBar orientation="horizontal" />
               </ScrollArea>
-              <div className="desktop-preferences flex items-center gap-1">
+              <div
+                className="desktop-preferences flex items-center gap-1"
+                data-tour="nav-utilities"
+              >
+                <TourTriggerButton onClick={() => setTourOpen(true)} />
                 <ShareSite />
                 <LanguageSelect />
                 <ThemeToggleButton className="size-9 shrink-0 rounded-lg text-muted-foreground" />
@@ -163,7 +198,20 @@ export function AppLayout() {
           </Tabs.Content>
         </AnimatedSegmentedTabs>
         <footer className="app-footer">
-          © {new Date().getFullYear()} OU PING · 欧记分流检测 ·{" "}
+          <span className="footer-brand-pill">
+            <img src="/ou-ping-logo.png" width="18" height="18" alt="" />
+            <strong>OU PING</strong>
+          </span>
+          <span>© {new Date().getFullYear()} 欧记分流检测 (SeekPing.com)</span>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            className="footer-tour-trigger"
+            onClick={() => setTourOpen(true)}
+          >
+            {t("功能引导")}
+          </button>
+          <span aria-hidden="true">·</span>
           <UnderlineHover asChild>
             <a
               href="https://github.com/zhihui-hu/one-ip"
@@ -172,16 +220,16 @@ export function AppLayout() {
             >
               {t("上游项目")}
             </a>
-          </UnderlineHover>{" "}
-          ·{" "}
+          </UnderlineHover>
+          <span aria-hidden="true">·</span>
           <UnderlineHover asChild>
             <Link to="/terms">{t("使用条款")}</Link>
-          </UnderlineHover>{" "}
-          ·{" "}
+          </UnderlineHover>
+          <span aria-hidden="true">·</span>
           <UnderlineHover asChild>
             <Link to="/privacy">{t("隐私政策")}</Link>
-          </UnderlineHover>{" "}
-          ·{" "}
+          </UnderlineHover>
+          <span aria-hidden="true">·</span>
           <UnderlineHover asChild>
             <a
               href="https://github.com/cshaizhihao/one-ip"
@@ -191,7 +239,7 @@ export function AppLayout() {
             >
               {t("本站源码")}
             </a>
-          </UnderlineHover>{" "}
+          </UnderlineHover>
         </footer>
       </div>
       <aside aria-label={t("站点通知")} className="update-notices">

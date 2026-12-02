@@ -36,10 +36,16 @@ export function ShareSite() {
               <QRCodeSVG
                 value={siteUrl}
                 size={224}
-                level="M"
+                level="H"
                 marginSize={4}
                 bgColor="#ffffff"
-                fgColor="#111827"
+                fgColor="#0d1713"
+                imageSettings={{
+                  src: "/ou-ping-logo.png",
+                  height: 44,
+                  width: 44,
+                  excavate: true,
+                }}
                 title={t("扫码打开当前页面")}
                 className="block h-auto w-full rounded-xl"
               />
