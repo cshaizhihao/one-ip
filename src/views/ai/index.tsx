@@ -111,7 +111,7 @@ export default function PlatformDiagnostics({
           ) : (
             <p className="text-xs leading-5 text-muted-foreground">
               {t(
-                "该平台采用自有边缘网络（如 Google GFE 等），未开放浏览器跨域回显专属出口 IP；下方列出你的国内与国际通用出口及运营商供对照。",
+                "该平台官方未开放出口查询接口，无法直接读取其专属分流 IP；下方列出你的国内与国际通用出口及运营商供对照。",
               )}
             </p>
           )}

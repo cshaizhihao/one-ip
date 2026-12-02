@@ -169,7 +169,6 @@ export function AiNetworkCheck({
                   .filter(Boolean)
                   .filter((v, i, all) => all.indexOf(v) === i)
                   .join(" · ");
-                const isGoogleDomain = domain.endsWith("google.com");
 
                 return (
                   <TableRow key={domain} data-sort-id={domain}>
@@ -212,15 +211,11 @@ export function AiNetworkCheck({
                         <span
                           className="ai-exit-no-echo"
                           title={t(
-                            "该站点采用自有边缘网络（非 Cloudflare），未开放浏览器跨域回显客户端出口 IP；右侧延迟正常即代表网络可达。",
+                            "该网站官方未开放跨域出口查询接口，无法直接读取其分流 IP；右侧显示延迟即代表连接正常。",
                           )}
                         >
                           <Info size={12} aria-hidden="true" />
-                          <span>
-                            {isGoogleDomain
-                              ? t("Google 自有边缘 · 不回显出口")
-                              : t("自有边缘 · 不回显出口")}
-                          </span>
+                          <span>{t("官方未开放出口查询")}</span>
                         </span>
                       ) : (
                         <span
