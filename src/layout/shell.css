@@ -256,17 +256,32 @@
   }
 
   .app-nav [role="tablist"] {
-    height: 42px;
-    gap: 5px;
+    height: 42px !important;
+    gap: 4px !important;
+  }
+
+  .app-nav [role="tablist"] > span {
+    display: block !important;
+    border-radius: 11px !important;
   }
 
   .app-nav [role="tab"] {
-    height: 40px;
-    padding-inline: 11px;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    height: 40px !important;
+    padding-inline: 12px !important;
+    border-radius: 11px !important;
+  }
+
+  .app-nav [role="tab"] svg {
+    display: block !important;
+    width: 15px !important;
+    height: 15px !important;
   }
 
   .app-nav [role="tab"][data-state="active"]::after {
-    display: none;
+    display: none !important;
   }
 
   .app-nav .desktop-preferences {

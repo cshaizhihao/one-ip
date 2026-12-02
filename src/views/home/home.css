@@ -626,21 +626,22 @@
 }
 
 .home-connectivity-card .ping-item {
-  min-height: 45px;
+  min-height: 46px;
+  margin: 0 !important;
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, var(--muted) 65%, var(--card));
   transition:
-    transform 160ms ease,
     border-color 160ms ease,
-    background-color 160ms ease;
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .home-connectivity-card .ping-item:hover {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
   background: color-mix(in srgb, var(--primary) 6%, var(--card));
+  box-shadow: 0 4px 12px rgb(9 24 18 / 6%);
 }
 
 .home-dashboard-grid {
